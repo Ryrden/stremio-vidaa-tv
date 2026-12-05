@@ -502,6 +502,32 @@
         return false;
     }
 
+    // The <video> is the ground truth for server playback. Theater hands the
+    // torrent to the streaming server and plays the server's http(s) URL.
+    // serverBacked() only sees the core's one-shot check and our health
+    // probe, and both are CORS fetches: a TV browser can block those from a
+    // public https page (github.io) to a LAN server (Private Network Access)
+    // while the media element still loads the very same server — VIDAA U9 /
+    // Chromium 111 with the Stremio Desktop HTTPS endpoint does exactly this.
+    // A failed check alone must therefore not hijack a video that plays.
+    //   true  — an http(s) source is loading or playing without error
+    //   null  — no source yet; wait (bounded by VIDEO_SRC_GRACE_MS)
+    //   false — the source failed, or none arrived within the grace period
+    var VIDEO_SRC_GRACE_MS = 6000;
+    var videoWaitSince = {}; // infoHash -> first tick that saw no source
+    function videoServerBacked(video, hash) {
+        var src = video.currentSrc || video.src || '';
+        if (/^https?:/i.test(src)) {
+            if (video.error) return false;              // the server path failed
+            if (video.networkState === 3) return false; // NETWORK_NO_SOURCE
+            return true;
+        }
+        if (src) return false; // blob:, magnet: … — not server playback
+        var since = videoWaitSince[hash];
+        if (!since) { videoWaitSince[hash] = Date.now(); return null; }
+        return (Date.now() - since) < VIDEO_SRC_GRACE_MS ? null : false;
+    }
+
     RT.poll(function() {
         try {
             if (!(RT.core && RT.core.getState)) return;
@@ -521,6 +547,8 @@
                     if (hash2 === lastInterceptedHash) return; // raced the video-src poll
                     var video = document.querySelector('video');
                     if (!video) return;
+                    // The checks say offline: let the <video> overrule them.
+                    if (videoServerBacked(video, hash2) !== false) return;
 
                     lastInterceptedHash = hash2;
                     log('Magnet/infoHash detected in core state');
@@ -555,6 +583,7 @@
             log('Left player — cleaning up');
             destroyClient();
             lastInterceptedHash = '';
+            videoWaitSince = {};
         }
         wasInPlayer = inPlayer;
     }, 1000, { quiet: false });
