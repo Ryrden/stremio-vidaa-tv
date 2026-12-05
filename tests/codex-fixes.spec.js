@@ -143,6 +143,51 @@ test.describe('codex-6 · info-hash fallback', () => {
     expect(await addCalls(page)).toEqual([]);
     expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
   });
+
+  // A public https page probing a LAN server: the core check and the health
+  // probe (CORS fetches) fail, yet the <video> loads the server URL. The
+  // video wins — seen on VIDAA U9 with the Stremio Desktop HTTPS endpoint.
+  const SERVER_SRC = 'http://127.0.0.1:11470/' + HASH + '/0';
+  const OFFLINE_CORE = {
+    player: { selected: { stream: { infoHash: HASH, fileIdx: 0 } } },
+    streaming_server: { baseUrl: null, settings: { type: 'Err', content: 'offline' } },
+  };
+
+  for (const enabled of [true, false]) {
+    test(`a failed server check leaves a <video> loading from the server alone (direct torrent ${enabled ? 'on' : 'off'})`, async ({ page }) => {
+      // Checks fail fast; the media request stays in flight (still loading).
+      await page.route((u) => u.port === '11470', (route) => {
+        if (/\/(settings|heartbeat)$/.test(new URL(route.request().url()).pathname)) return route.abort();
+        // Never answered: the <video> keeps loading, with no error.
+      });
+      await bootApp(page, {
+        core: 'mock',
+        url: PLAYER_URL,
+        localStorage: enabled ? { stremio_webtorrent_enabled: 'true' } : {},
+        init: [[fakeWebTorrent, { asyncGet: false }]],
+        mockCore: OFFLINE_CORE,
+      });
+      await page.evaluate(insertVideo, SERVER_SRC);
+      await page.waitForTimeout(8000); // past the no-source grace period
+      expect(await addCalls(page)).toEqual([]);
+      expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
+      expect(await page.evaluate(() => document.getElementById('codex-video').getAttribute('src'))).toBe(SERVER_SRC);
+    });
+  }
+
+  test('falls back to WebTorrent once the server source itself fails', async ({ page }) => {
+    await page.route((u) => u.port === '11470', (route) => route.abort());
+    await bootApp(page, {
+      core: 'mock',
+      url: PLAYER_URL,
+      localStorage: { stremio_webtorrent_enabled: 'true' },
+      init: [[fakeWebTorrent, { asyncGet: false }]],
+      mockCore: OFFLINE_CORE,
+    });
+    await page.evaluate(insertVideo, SERVER_SRC);
+    await expect.poll(() => addCalls(page), { timeout: 15000 })
+      .toEqual(['add magnet:?xt=urn:btih:' + HASH + '&so=0']);
+  });
 });
 
 // ── codex-17 · cleanup runs under Quiet Player Mode ──────────────────────
