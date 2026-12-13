@@ -510,14 +510,21 @@
     // while the media element still loads the very same server — VIDAA U9 /
     // Chromium 111 with the Stremio Desktop HTTPS endpoint does exactly this.
     // A failed check alone must therefore not hijack a video that plays.
-    //   true  — an http(s) source is loading or playing without error
+    // A server stream that needed conversion plays through Theater's bundled
+    // hls.js, i.e. MediaSource: the <video> then shows a blob: URL. Our own
+    // WebTorrent has not started for this torrent when this runs, so with no
+    // active torrent a blob: source is the server's HLS stream too.
+    //   true  — an http(s) or HLS source is loading or playing without error
     //   null  — no source yet; wait (bounded by VIDEO_SRC_GRACE_MS)
     //   false — the source failed, or none arrived within the grace period
     var VIDEO_SRC_GRACE_MS = 6000;
     var videoWaitSince = {}; // infoHash -> first tick that saw no source
+    function isServerSource(src) {
+        return /^https?:/i.test(src) || (/^blob:/i.test(src) && !activeTorrent);
+    }
     function videoServerBacked(video, hash) {
         var src = video.currentSrc || video.src || '';
-        if (/^https?:/i.test(src)) {
+        if (isServerSource(src)) {
             if (video.error) return false;              // the server path failed
             if (video.networkState === 3) return false; // NETWORK_NO_SOURCE
             return true;
@@ -566,6 +573,21 @@
                 });
             }).catch(function() {});
         } catch(e) {}
+    }, 1000, { route: 'player', quiet: false });
+
+    // The server can need longer than the grace period to hand over a stream
+    // (torrent metadata, conversion), so the message may already be up when
+    // the <video> starts loading from it. Take it down then: the stream
+    // plays behind it.
+    RT.poll(function() {
+        var msg = document.getElementById('webtorrent-disabled-msg');
+        if (!msg) return;
+        var video = document.querySelector('video');
+        if (!video) return;
+        var src = video.currentSrc || video.src || '';
+        if (!isServerSource(src) || video.error || video.networkState === 3) return;
+        log('Server stream arrived; removing the Direct Torrent message');
+        try { msg.remove(); } catch(e) {}
     }, 1000, { route: 'player', quiet: false });
 
     // ─── Cleanup on Navigation Away from Player ───────────────────

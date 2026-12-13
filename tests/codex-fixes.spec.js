@@ -175,6 +175,54 @@ test.describe('codex-6 · info-hash fallback', () => {
     });
   }
 
+  // Theater's bundled hls.js plays the server's HLS conversion through
+  // MediaSource, so the <video> shows a blob: URL, not the server's http(s)
+  // one. Seen on VIDAA U9: a transcoded torrent played behind the message.
+  for (const enabled of [true, false]) {
+    test(`a failed server check leaves an HLS (MediaSource blob:) <video> alone (direct torrent ${enabled ? 'on' : 'off'})`, async ({ page }) => {
+      await page.route((u) => u.port === '11470', (route) => route.abort());
+      await bootApp(page, {
+        core: 'mock',
+        url: PLAYER_URL,
+        localStorage: enabled ? { stremio_webtorrent_enabled: 'true' } : {},
+        init: [[fakeWebTorrent, { asyncGet: false }]],
+        mockCore: OFFLINE_CORE,
+      });
+      const blobSrc = await page.evaluate(() => {
+        var v = document.createElement('video');
+        v.id = 'codex-video';
+        document.body.insertBefore(v, document.body.firstChild);
+        v.src = URL.createObjectURL(new MediaSource());
+        return v.src;
+      });
+      expect(blobSrc.indexOf('blob:')).toBe(0);
+      await page.waitForTimeout(8000); // past the no-source grace period
+      expect(await addCalls(page)).toEqual([]);
+      expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
+      expect(await page.evaluate(() => document.getElementById('codex-video').getAttribute('src'))).toBe(blobSrc);
+    });
+  }
+
+  // The server can take longer than the grace period to hand over a stream
+  // (torrent metadata, conversion). The message must not stay over it.
+  test('the Direct Torrent message goes away once the server stream arrives late', async ({ page }) => {
+    await page.route((u) => u.port === '11470', (route) => {
+      if (/\/(settings|heartbeat)$/.test(new URL(route.request().url()).pathname)) return route.abort();
+      // Never answered: the <video> keeps loading, with no error.
+    });
+    await bootApp(page, {
+      core: 'mock',
+      url: PLAYER_URL,
+      init: [[fakeWebTorrent, { asyncGet: false }]],
+      mockCore: OFFLINE_CORE,
+    });
+    await page.evaluate(insertVideo, null);
+    await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 15000 }).toBe(1);
+    await page.evaluate(insertVideo, SERVER_SRC);
+    await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 5000 }).toBe(0);
+    expect(await addCalls(page)).toEqual([]);
+  });
+
   test('falls back to WebTorrent once the server source itself fails', async ({ page }) => {
     await page.route((u) => u.port === '11470', (route) => route.abort());
     await bootApp(page, {
