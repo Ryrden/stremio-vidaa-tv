@@ -13,6 +13,8 @@
     var LS_KEY = 'stremio_autoplay_best';
     var log = RT.logger('autoplay');
     var processedUrls = {};
+    var ATTEMPTS = 10;       // reads, one second apart, before giving up
+    var WAIT_FOR_SLOW = 5;   // of those, how many wait for addons still loading
 
     function isEnabled() {
         return RT.store.getBool(LS_KEY, false);
@@ -58,7 +60,7 @@
         }
 
         // Prefer streams with a URL (playable)
-        if (stream.url || stream.ytId || stream.externalUrl) score += 0.5;
+        if (stream.url || stream.ytId) score += 0.5;
 
         return score;
     }
@@ -96,6 +98,9 @@
                 // Try to get streams from core state (RT.core seam; the real
                 // field is meta_details — the old 'streaming'/'player' reads
                 // never returned stream lists).
+                // Fast addons answer first, so wait a little for the ones still
+                // loading: a ratings card used to be "the best stream" simply
+                // because the torrent addon had not answered yet.
                 var tryGetStreams = function(attempts) {
                     if (attempts <= 0) {
                         log('No streams found after retries');
@@ -107,8 +112,14 @@
                         // Raw core shape: streams[i].content is a Loadable
                         // ({type:'Ready', content:[…]}); the shared reader
                         // (kernel/streams.js) flattens every ready addon list.
-                        var streams = window.__vidaaStreams.fromMetaDetails(state);
-                        if (streams.length === 0) {
+                        // Cards that only open a web page cannot be played.
+                        var streams = window.__vidaaStreams.fromMetaDetails(state).filter(function(st) {
+                            return !window.__vidaaStreams.isExternal(st);
+                        });
+                        // The user may have left the page while addons loaded.
+                        if ((window.location.hash || '').split('?')[0] !== hash.split('?')[0]) return;
+                        var waiting = window.__vidaaStreams.isLoading(state) && attempts > ATTEMPTS - WAIT_FOR_SLOW;
+                        if (streams.length === 0 || waiting) {
                             setTimeout(function() { tryGetStreams(attempts - 1); }, 1000);
                             return;
                         }
@@ -146,7 +157,7 @@
                     });
                 };
 
-                tryGetStreams(5);
+                tryGetStreams(ATTEMPTS);
             } catch(e) {
                 log('Error in auto-play:', e.message);
             }
