@@ -63,6 +63,22 @@
         return out;
     };
 
+    // A stream that only opens a web page (a streaming service, or the card a
+    // ratings addon adds to the list): nothing for the player to play.
+    S.isExternal = function(s) {
+        return !!(s && s.externalUrl && !s.url && !s.infoHash && !s.ytId);
+    };
+
+    // True while an addon has not answered yet (raw core or Theater shape).
+    S.isLoading = function(state) {
+        var groups = (state && (state.streams || state.addonStreams)) || [];
+        for (var i = 0; i < groups.length; i++) {
+            var c = groups[i] && groups[i].content;
+            if (c && (c.type === 'Loading' || (!c.type && c.ready === null && c.error === null))) return true;
+        }
+        return false;
+    };
+
     // ── label predicates (word-boundary regexes) ─────────────────────
     S.is4k = function(t) { return /2160p|\b4k\b|uhd/.test(t); };
     S.isMkv = function(t) { return /\.mkv\b|matroska/.test(t); };
