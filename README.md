@@ -18,6 +18,29 @@
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
+## About This Fork
+
+This is [Ryrden](https://github.com/Ryrden)'s fork of [NoobyGains/stremio-vidaa-tv](https://github.com/NoobyGains/stremio-vidaa-tv). It is the same app plus the changes below, made for (and used on) a Hisense TV with VIDAA U9. To use this version, open its own address on the TV:
+
+```text
+https://ryrden.github.io/stremio-vidaa-tv/
+```
+
+| What is different here | Original | This fork |
+| :--- | :--- | :--- |
+| **Skip Intro** | No button | `OK` skips openings, recaps and end credits, or goes to the next episode. Can also skip by itself. |
+| **Auto-Play with a ratings addon** | Can open the ratings card (AIORatings and similar) instead of the episode when the torrent addon is slow to answer | Waits for the slow addon and never picks an entry that only opens a web page |
+| **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | A video the server is already playing is left alone |
+
+<p align="center">
+  <img src="docs/readme/skip-intro.gif" width="100%" alt="An episode reaches its opening, a Skip Intro button appears in the corner, OK is pressed and playback continues after the opening.">
+</p>
+
+Changes that started here and are already in the original: account sync on start ([#40](https://github.com/NoobyGains/stremio-vidaa-tv/pull/40)), and the on-TV log viewer, live torrent speed and remote navigation inside dialogs ([#41](https://github.com/NoobyGains/stremio-vidaa-tv/pull/41)).
+
+> [!NOTE]
+> The rest of this page is the original's documentation. It applies here too, but its links and commands point to the original's address.
+
 ## 30-Second Quick Start
 
 You don't need a PC, USB stick, or Developer Mode to start watching right now:
