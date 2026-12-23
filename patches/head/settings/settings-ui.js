@@ -144,6 +144,7 @@
             'embedded-sub-delay-toggle',
             'embedded-sub-delay-offset',
             'autoplay-best-toggle',
+            'skip-intro-mode',
             'series-track-memory-toggle',
             'stream-compat-badges-toggle',
             'hide-av1-streams-toggle',

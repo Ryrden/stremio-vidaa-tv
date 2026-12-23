@@ -61,7 +61,7 @@ One address serves every TV. Each TV checks what its browser can run when the ap
 
 If you own a **Hisense Laser Projector** (`PX3-Pro`, `PX1-Pro`, `PX1HE`, `M2 Pro`, `Smart Mini C2`, `C2 Pro`, `C2 Ultra`) or **VIDAA Smart TV**, you already know the problem: the official *Stremio Lite* app in the VIDAA store is crippled, buffers after 30 seconds, and blocks community addons — while standard TV sideload guides silently fail on projector firmware.
 
-This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **65-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
+This project takes Stremio's latest **Theater `1.10.0`** TV interface and **`@stremio/stremio-core-web@0.69.4`** Rust/WASM engine, and pairs them with a purpose-built **66-module VIDAA patch layer** engineered specifically for Hisense projectors and TVs. Older TVs whose browser cannot run that engine (Chromium below 96, e.g. VIDAA U6 on Chromium 88, [issue #37](https://github.com/NoobyGains/stremio-vidaa-tv/issues/37)) are detected automatically and get the newest engine they can run, **`0.57.0`** (see [docs/SYNC.md](docs/SYNC.md#two-engines)):
 
 | Capability | Official VIDAA Store (*Stremio Lite*) | ✨ **Stremio for Projectors &amp; VIDAA (This Build)** |
 | :--- | :---: | :--- |
@@ -148,6 +148,7 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Auto-Play Best Stream** | Opt-in toggle that scores available streams by resolution, debrid cache status (`[RD+]`, `[AD+]`, `[PM+]`), codec, file size sweet-spot, and seed count, launching the winner automatically. |
 | **Opt-In Stream Filter** | Three toggles in *Settings ▸ Vidaa TV* leave streams out of the list: **Hide AV1 Streams**, **Hide Dolby Vision MP4 Streams** and **Hide Cinema Recordings** (CAM / Telesync). Auto-Play skips them too. If a filter would hide every stream of a title, nothing is hidden. |
 | **Playback Memory &amp; Next-Episode Prefetch** | Remembers your playback speed and volume across sessions (only from real user changes) and warms the server cache for the next episode while you watch. |
+| **Skip Intro** | A button over openings, recaps and end credits: `OK` jumps to the end, or to the next episode when nothing follows the credits. *Settings ▸ Vidaa TV ▸ Skip Intro*: **Show Button** (default), **Automatic** (skips openings and recaps by itself; rewind to watch one) or **Off**. Times come from the community databases [AniSkip](https://aniskip.com) (anime) and [TheIntroDB](https://theintrodb.org) (series and anime), so an episode nobody has timed gets no button. The TV sends them the episode's id and length; **Off** sends nothing. This build's own feature: it does not use Stremio's servers or its Supporter data. |
 | **Track Memory Within a Series** | The audio or subtitle language you pick in the player (or subtitles off) is used for the next episodes of the same series, instead of falling back to the default languages. The subtitle menu lists your preferred language first. Toggle: **Remember Tracks Within a Series**. |
 | **Smarter D-pad Navigation** | Fixes Theater's focus picking (wrong distances for up/down/left, far-but-aligned items winning over near ones, stale positions after a dialog opens), so buttons in dialogs and irregular layouts can be reached. |
 
@@ -235,6 +236,7 @@ Measured by live hardware scanning and real 4K playback on a Hisense laser proje
 | 🔵 **Blue** | **Force Transcode** current stream to H.264 via your Streaming Server |
 | 🟢 **Green** then 🔵 **Blue** *(within 1.5s)* | Cycle **Video Fit**: Fit / Crop to fill / Stretch |
 | 🔴 **Red** then 🔵 **Blue** *(within 1.5s)* | **Sync subtitles** to the line being spoken |
+| **OK** *(while the button is highlighted)* | **Skip** the opening, recap or credits |
 | **Info / Display** | Toggle Stream Stats / Stream Info |
 | **`[`** / **`]`** | Shift **Embedded Subtitles** earlier / later (±25 ms steps) |
 | **`Shift + [`** / **`Shift + ]`** | Adjust **Audio Delay** − / + (±25 ms steps, 0–500 ms) |
@@ -306,5 +308,6 @@ We never ship placebo toggles or unverified claims:
 - **[Stremio](https://github.com/Stremio)** — Official Stremio Theater UI &amp; `stremio-core-web` engine
 - **[weinzii/vidaa-edge](https://github.com/weinzii/vidaa-edge)** — VIDAA OS API reverse-engineering &amp; `websdk/Appinfo.json` registry technique
 - **[Empi9245/Sidee](https://github.com/Empi9245/Sidee)** — PIN-paired VIDAA launcher installer
+- **[AniSkip](https://aniskip.com)** and **[TheIntroDB](https://theintrodb.org)** — community timings behind Skip Intro; **[ARM](https://arm.haglund.dev)** — anime id mapping
 - **Fork authors** whose fixes were taken back into this build: [Jhinnz4](https://github.com/Jhinnz4) (D-pad navigation), [nova1O1](https://github.com/nova1O1) (video fit), [k3kosz](https://github.com/k3kosz) (VIDAA U5 viewport), [caladodani](https://github.com/caladodani) (self-hosting hardening), [yashiels](https://github.com/yashiels) and [strike-zero](https://github.com/strike-zero) (core 0.57.0 for Chromium 88)
 - Licensed under [GPLv2](LICENSE). Unofficial community-maintained project; not affiliated with Smart Code OOD / Stremio.
