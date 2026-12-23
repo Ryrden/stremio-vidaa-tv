@@ -56,6 +56,16 @@
       "note": "Subtitle tap-to-sync (patches/head/subtitles/tap-sync.js): expose the player's own subtitle-delay setter.",
       "find": "dn=e=>{C.setProp(\"extraSubtitlesDelay\",e)}",
       "replace": "dn=window.__vidaaSetExtraSubDelay=e=>{C.setProp(\"extraSubtitlesDelay\",e)}"
+    },
+    {
+      "note": "Skip Intro (patches/head/player/skip-intro.js): expose the player's own seek.",
+      "find": "un=e=>{C.setProp(\"time\",e)}",
+      "replace": "un=window.__vidaaPlayerSeek=e=>{C.setProp(\"time\",e)}"
+    },
+    {
+      "note": "Skip Intro: expose what the player does when a video ends (next episode, or leave), for the Next Episode button over the credits.",
+      "find": "mn=async()=>{if(T.ended(),rn())",
+      "replace": "mn=window.__vidaaPlayerEnded=async()=>{if(T.ended(),rn())"
     }
   ],
   "fixTrailingNewline": "ensure"
