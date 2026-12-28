@@ -66,6 +66,16 @@
       "note": "Skip Intro: expose what the player does when a video ends (next episode, or leave), for the Next Episode button over the credits.",
       "find": "mn=async()=>{if(T.ended(),rn())",
       "replace": "mn=window.__vidaaPlayerEnded=async()=>{if(T.ended(),rn())"
+    },
+    {
+      "note": "Episode match (patches/head/subtitles/episode-match.js): the engine's subtitles go through it on the way to the player, so one filed under the wrong episode is replaced by the right one. Unchanged when the patch is absent.",
+      "find": "const{subtitles:e}=T.state();e.length>0&&C.addExtraSubtitlesTracks(e.map((e=>({...e,label:`${e.lang} (${e.origin})`}))))",
+      "replace": "const n=e=>{C.addExtraSubtitlesTracks(e.map((e=>({...e,label:`${e.lang} (${e.origin})`}))))},t=T.state();window.__vidaaEpisodeSubs?window.__vidaaEpisodeSubs(t,w.settings(),n):t.subtitles.length>0&&n(t.subtitles)"
+    },
+    {
+      "note": "Episode match: never start a subtitle named after another episode by itself.",
+      "find": "i=(e,n)=>e.find((({lang:e})=>b.eo.matches(e,n)))",
+      "replace": "i=(e,n)=>e.find((({lang:e,otherEpisode:t})=>!t&&b.eo.matches(e,n)))"
     }
   ],
   "fixTrailingNewline": "ensure"
