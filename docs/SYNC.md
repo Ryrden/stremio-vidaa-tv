@@ -269,6 +269,10 @@ through the service worker.
   carries the uniform `[vidaa:my-patch]` prefix, and register recurring timers
   through `RT.poll(fn, ms, { route, quiet })` so Quiet Player Mode can silence
   them (pass `quiet: false` only for safety- or playback-critical pollers).
+- **Add release notes:** put an entry on top of
+  `patches/head/platform/release-notes.js` when a release changes something
+  people can notice, with the GitHub names of who made it and who reported it.
+  Each TV shows the entries it has not seen once, after it updates.
 - **Add a settings toggle:** register an item with
   `window.__registerVidaaSettingsItem({ id, type: 'toggle', label,
   description, lsKey, defaultValue, onToggle })` — that is the whole job.
