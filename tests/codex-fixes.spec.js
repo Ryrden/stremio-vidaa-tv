@@ -11,7 +11,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
-const { bootApp, installFakeVidaa } = require('./helpers');
+const { bootApp, installFakeVidaa, loadThroughStreamingServer } = require('./helpers');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const HASH = '0123456789abcdef0123456789abcdef01234567';
@@ -222,6 +222,64 @@ test.describe('codex-6 · info-hash fallback', () => {
     await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 5000 }).toBe(0);
     expect(await addCalls(page)).toEqual([]);
   });
+
+  // Before the <video> gets a source, the server looks up the torrent and
+  // reads the start of the file, which often takes longer than the 6 s grace
+  // period. Theater is still waiting for it then, so the torrent is not ours.
+  const SERVER = 'http://127.0.0.1:11470';
+  const TORRENT = { infoHash: HASH, fileIdx: 0, announce: ['tracker:udp://tracker.test:80'] };
+  const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+  for (const enabled of [true, false]) {
+    const mode = `(direct torrent ${enabled ? 'on' : 'off'})`;
+    const boot = (page) => bootApp(page, {
+      core: 'mock',
+      url: PLAYER_URL,
+      localStorage: enabled ? { stremio_webtorrent_enabled: 'true' } : {},
+      init: [[fakeWebTorrent, { asyncGet: false }]],
+      mockCore: OFFLINE_CORE,
+    });
+
+    test(`a server that is still opening the torrent is waited for ${mode}`, async ({ page }) => {
+      let open;
+      const opened = new Promise((r) => { open = r; });
+      await page.route((u) => u.port === '11470', async (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (/\/(settings|heartbeat)$/.test(pathname)) return route.abort();
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+        if (pathname.endsWith('/create')) {
+          await opened;
+          return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: '{}' });
+        }
+        if (pathname === '/hlsv2/probe') {
+          return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ format: { name: 'mp4' }, streams: [] }) });
+        }
+        // The media request stays in flight: the <video> keeps loading.
+      });
+      await boot(page);
+      await loadThroughStreamingServer(page, TORRENT, SERVER);
+      await page.waitForTimeout(9000); // past the no-source grace period
+      expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
+      expect(await addCalls(page)).toEqual([]);
+
+      open();
+      await expect.poll(() => page.evaluate(() => document.querySelector('video').src), { timeout: 10000 }).toContain(SERVER);
+      await page.waitForTimeout(2500); // > 2 ticks of the 1 s fallback poll
+      expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
+      expect(await addCalls(page)).toEqual([]);
+      expect(await page.evaluate(() => window.__ssErrors)).toEqual([]);
+    });
+
+    test(`a server that cannot open the torrent still falls back ${mode}`, async ({ page }) => {
+      await page.route((u) => u.port === '11470', (route) => route.abort());
+      await boot(page);
+      await loadThroughStreamingServer(page, TORRENT, SERVER);
+      if (enabled) {
+        await expect.poll(() => addCalls(page), { timeout: 15000 }).toEqual(['add magnet:?xt=urn:btih:' + HASH + '&so=0']);
+      } else {
+        await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 15000 }).toBe(1);
+      }
+    });
+  }
 
   test('falls back to WebTorrent once the server source itself fails', async ({ page }) => {
     await page.route((u) => u.port === '11470', (route) => route.abort());

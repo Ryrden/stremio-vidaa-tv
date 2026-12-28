@@ -61,6 +61,21 @@
       "note": "HTML subtitles: a subtitle listed on the stream itself (stream.subtitles) needs string id, lang and label or the engine silently drops it, and addons often send only url and lang. Default the missing fields so the track is offered.",
       "find": "Object.assign({},e,{origin:\"EXCLUSIVE\",exclusive:!0,embedded:!1})",
       "replace": "Object.assign({},e,{id:\"string\"==typeof e.id?e.id:String(e.url),lang:\"string\"==typeof e.lang?e.lang:\"unknown\",label:\"string\"==typeof e.label?e.label:\"string\"==typeof e.lang?e.lang:\"Subtitles\",origin:\"EXCLUSIVE\",exclusive:!0,embedded:!1})"
+    },
+    {
+      "note": "Streaming server load, start: publish the stream Theater is opening through the server. patches/head/torrents/webtorrent-streaming.js reads it to tell a server that is still working from one that failed.",
+      "find": "m=n,A(\"stream\"),u(n.streamingServerURL,n.stream,",
+      "replace": "m=n,window.__vidaaServerStream={stream:n.stream,failed:!1},A(\"stream\"),u(n.streamingServerURL,n.stream,"
+    },
+    {
+      "note": "Streaming server load, failure reported by the inner player (pairs with the op above).",
+      "find": "h.on(\"error\",(function(e){T.emit(\"error\",e),e.critical&&R(\"unload\")})),h.on(\"propValue\",S.bind(null,\"propValue\"))",
+      "replace": "h.on(\"error\",(function(e){e.critical&&window.__vidaaServerStream&&(window.__vidaaServerStream.failed=!0),T.emit(\"error\",e),e.critical&&R(\"unload\")})),h.on(\"propValue\",S.bind(null,\"propValue\"))"
+    },
+    {
+      "note": "Streaming server load, the server could not open the stream (pairs with the ops above).",
+      "find": "function k(e){T.emit(\"error\",e),e.critical&&(R(\"unload\"),h.dispatch({type:\"command\",commandName:\"unload\"}))}",
+      "replace": "function k(e){e.critical&&window.__vidaaServerStream&&(window.__vidaaServerStream.failed=!0),T.emit(\"error\",e),e.critical&&(R(\"unload\"),h.dispatch({type:\"command\",commandName:\"unload\"}))}"
     }
   ],
   "fixTrailingNewline": "ensure"
