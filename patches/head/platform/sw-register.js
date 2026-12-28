@@ -27,7 +27,28 @@
             setTimeout(function() { location.reload(); }, 1000);
         }
 
+        // The browser only looks for a new version when the page loads, and a TV
+        // can keep the app open (or asleep) for days. Look again when it comes
+        // back to the screen and every half hour, never while something plays.
+        var CHECK_MS = 30 * 60 * 1000;
+        var MIN_GAP_MS = 5 * 60 * 1000;
+        function watchForUpdates(reg) {
+            var last = Date.now();
+            function check() {
+                if (document.visibilityState === 'hidden' || window.__vidaaRuntime.inPlayer()) return;
+                if (Date.now() - last < MIN_GAP_MS) return;
+                last = Date.now();
+                reg.update().catch(function(err) {
+                    log('could not look for a new version:', (err && err.message) || err);
+                });
+            }
+            document.addEventListener('visibilitychange', check);
+            window.addEventListener('hashchange', check);
+            setInterval(check, CHECK_MS);
+        }
+
         navigator.serviceWorker.register('./sw.js').then(function(reg) {
+            watchForUpdates(reg);
             reg.addEventListener('updatefound', function() {
                 var newWorker = reg.installing;
                 if (newWorker) {
