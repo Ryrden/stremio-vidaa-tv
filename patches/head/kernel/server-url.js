@@ -162,6 +162,8 @@
     var healLastAt = 0;
     var healLastCoreUrl = null;
 
+    var coreOffline = false; // the core still says Offline and we can still help
+
     function maybeHealCore() {
         try {
             if (!RT.coreUsable()) return;
@@ -170,8 +172,9 @@
                 var coreUrl = state.selected && state.selected.transportUrl;
                 if (healLastCoreUrl === null) healLastCoreUrl = coreUrl;
                 if (coreUrl !== healLastCoreUrl) { healLastCoreUrl = coreUrl; healAttempts = 0; }
-                if (state.baseUrl) { healAttempts = 0; return; } // core agrees: online
-                if (healAttempts >= HEAL_MAX_ATTEMPTS) return;
+                if (state.baseUrl) { healAttempts = 0; coreOffline = false; return; } // core agrees: online
+                coreOffline = healAttempts < HEAL_MAX_ATTEMPTS;
+                if (!coreOffline) return;
                 var now = Date.now();
                 if (now - healLastAt < HEAL_MIN_INTERVAL_MS) return;
                 healLastAt = now;
@@ -182,32 +185,69 @@
         } catch (e) {}
     }
 
+    var checking = false;
+    var lastCheckAt = Date.now(); // the first check comes a few seconds after the start
+
     function checkHealth() {
         var url = get();
-        if (!url) return;
+        if (!url || checking) return;
+        checking = true;
+        lastCheckAt = Date.now();
+        function result(status, latency, version) {
+            checking = false;
+            window.__SERVER_HEALTH__ = { status: status, latency: latency, version: version };
+            if (status === 'online') maybeHealCore();
+        }
         var start = Date.now();
         RT.fetchTimeout(url + '/settings', 5000).then(function(r) {
             return r.json();
         }).then(function(data) {
-            window.__SERVER_HEALTH__ = {
-                status: 'online',
-                latency: Date.now() - start,
-                version: data.serverVersion || data.version || null
-            };
-            maybeHealCore();
+            result('online', Date.now() - start, data.serverVersion || data.version || null);
         }).catch(function() {
             var start2 = Date.now();
             RT.fetchTimeout(url + '/heartbeat', 5000).then(function() {
-                window.__SERVER_HEALTH__ = { status: 'online', latency: Date.now() - start2, version: null };
-                maybeHealCore();
+                result('online', Date.now() - start2, null);
             }).catch(function() {
-                window.__SERVER_HEALTH__ = { status: 'offline', latency: null, version: null };
+                result('offline', null, null);
             });
         });
     }
 
-    RT.poll(checkHealth, 10000, { route: 'nonplayer' });
-    setTimeout(checkHealth, 3000);
+    // How often to look. A TV that has just been switched on often opens the
+    // app before its Wi-Fi, or before the PC with the server has woken up, so
+    // look often at first. A video opened in that time used to stop the checks
+    // altogether, and the server stayed Offline until the viewer left the
+    // player: there, keep looking while something is wrong, and only then.
+    // Theater loads a stream once, so a Reload does not restart the video.
+    var CALM_MS = 10000;
+    var EAGER_MS = 3000;
+    var EAGER_FOR_MS = 120000;
+    var PLAYER_GIVE_UP_MS = 300000;
+    var troubleSince = 0;
+
+    function healthTick() {
+        var now = Date.now();
+        var status = window.__SERVER_HEALTH__.status;
+        var trouble = status !== 'online' || coreOffline;
+        if (!trouble) troubleSince = 0;
+        else if (!troubleSince) troubleSince = now;
+        var every = CALM_MS;
+        if (RT.inPlayer()) {
+            if (!trouble || now - troubleSince > PLAYER_GIVE_UP_MS) return;
+        } else if (trouble && now - troubleSince < EAGER_FOR_MS) {
+            every = EAGER_MS;
+        }
+        if (now - lastCheckAt >= every - 100) checkHealth();
+    }
+
+    // quiet:false: Quiet Player Mode would silence the ticks in the player.
+    RT.poll(healthTick, 1000, { quiet: false });
+    // Back from standby: look right away.
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState !== 'visible') return;
+        lastCheckAt = 0;
+        troubleSince = 0;
+    });
 
     window.__serverUrl = {
         get: get,
