@@ -39,7 +39,11 @@ try { importScripts('./webtorrent-sw.min.js'); } catch (e) { /* torrent streamin
 self.addEventListener('install', function(e) {
   e.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      return cache.addAll(precacheList());
+      // 'reload' skips the browser's own cache: GitHub Pages lets it keep a
+      // file for 10 minutes, which could mix old files into a new version.
+      return cache.addAll(precacheList().map(function(url) {
+        return new Request(url, { cache: 'reload' });
+      }));
     }).then(function() {
       return self.skipWaiting();
     })
