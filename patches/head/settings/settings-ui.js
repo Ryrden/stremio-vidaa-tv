@@ -169,6 +169,7 @@
             '@playback-diagnostics',
             '@safe-mode',
             '@reset-tweaks',
+            'whats-new',
             'copy-config-backup-url',
             'show-vidaa-diagnostics',
             'show-vidaa-logs',
