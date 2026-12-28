@@ -10,6 +10,13 @@
 //             ref: issue or pull request number (optional)
 window.__VIDAA_RELEASE_NOTES__ = [
     {
+        id: '2026-12-28.2',
+        title: 'December 28, 2026',
+        changes: [
+            { text: 'The app finds your server again by itself, also while a video is open.', by: ['Ryrden'] }
+        ]
+    },
+    {
         id: '2026-12-28',
         title: 'December 28, 2026',
         changes: [

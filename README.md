@@ -33,6 +33,7 @@ https://ryrden.github.io/stremio-vidaa-tv/
 | **Anime subtitles in ASS/SSA files** | They fail with "Failed to load external subtitles" | They open, as plain text |
 | **Subtitles filed under the wrong episode** | Episode 10 can start with episode 11's subtitle | Takes the right file from the episode next to it, and marks the wrong one in the menu |
 | **Updates while the app stays open** | A new version is only looked for when the app opens | Also looked for when the TV wakes up and every half hour, never during playback |
+| **Server that was not awake yet** | If a video is opened before the server answers, it stays *Offline* until you leave the video | Found again by itself within seconds, also while a video is open |
 | **What's New** | Updates arrive silently | After an update, a list of what changed and who made or reported it opens once |
 | **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | The server is given the time it needs to open the torrent, and a video it is already playing is left alone |
 
@@ -188,7 +189,7 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | :--- | :--- |
 | **Manual LAN Auto-Detect** | Inside *Settings ▸ Server ▸ Edit URL*, press **Auto-Detect** to sweep your local `/24` subnet for a running Stremio Server (`:11470`) with 32-way parallel probes. Strictly manual — never scans in the background. |
 | **Automatic HTTPS Wildcard Bridge** | When an `https://` GitHub Pages session is blocked from probing an `http://` LAN server by browser Mixed Content rules, the app automatically computes Stremio Desktop's official `https://<ip>.519b6502d940.stremio.net:12470` TLS endpoint. |
-| **False-"Offline" Self-Healing** | Stremio's core checks the server once on boot and sticks on *"Offline"* if it times out. Our health monitor probes `/settings` + `/heartbeat` and triggers a rate-limited `StreamingServer/Reload` as soon as the server responds. |
+| **False-"Offline" Self-Healing** | Stremio's core checks the server once on boot and sticks on *"Offline"* if it times out. Our health monitor probes `/settings` + `/heartbeat` and triggers a rate-limited `StreamingServer/Reload` as soon as the server responds. It looks every 3 s for the first two minutes, and keeps looking while a video is open until the server is back. |
 | **Force Transcode (`Blue` key)** | Re-loads the current stream through your configured Stremio Server as H.264 with a single button press. |
 
 </details>
