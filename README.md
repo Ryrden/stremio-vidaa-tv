@@ -30,6 +30,7 @@ https://ryrden.github.io/stremio-vidaa-tv/
 | :--- | :--- | :--- |
 | **Skip Intro** | No button | `OK` skips openings, recaps and end credits, or goes to the next episode. Can also skip by itself. |
 | **Auto-Play with a ratings addon** | Can open the ratings card (AIORatings and similar) instead of the episode when the torrent addon is slow to answer | Waits for the slow addon and never picks an entry that only opens a web page |
+| **Anime subtitles in ASS/SSA files** | They fail with "Failed to load external subtitles" | They open, as plain text |
 | **Subtitles filed under the wrong episode** | Episode 10 can start with episode 11's subtitle | Takes the right file from the episode next to it, and marks the wrong one in the menu |
 | **Updates while the app stays open** | A new version is only looked for when the app opens | Also looked for when the TV wakes up and every half hour, never during playback |
 | **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | A video the server is already playing is left alone |
