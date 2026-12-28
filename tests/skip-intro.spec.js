@@ -214,8 +214,11 @@ test('credits up to the end offer the next episode; a scene after them is jumped
   // Attack on Titan S3E14: 1420 s credits, then a preview to 1435 s.
   await page.unrouteAll();
   await mockServices(page, { aniSkip: null, introDb: { intro: [], credits: [{ start_ms: 1329984, end_ms: 1420054 }] } });
-  await page.evaluate((h) => { location.hash = h; }, playerUrl('tt2560140:3:14').slice(1));
-  await page.evaluate(() => Object.defineProperty(/** @type {any} */ (window).__v, 'duration', { configurable: true, get: () => 1435 }));
+  // In one step: the length is read as soon as the episode changes.
+  await page.evaluate((h) => {
+    Object.defineProperty(/** @type {any} */ (window).__v, 'duration', { configurable: true, get: () => 1435 });
+    location.hash = h;
+  }, playerUrl('tt2560140:3:14').slice(1));
   await at(page, 1335);
   await expect(btn(page)).toContainText('Skip Credits', { timeout: 8000 });
   await key(page, OK);
