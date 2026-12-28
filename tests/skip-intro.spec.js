@@ -64,7 +64,8 @@ async function play(page, { videoId = 'tt8788458:1:2', seconds = 1375.1, storage
     w.__v.play();
     // Playback: the clock stands where the test puts it and keeps ticking.
     w.__at = (s) => { w.__v.currentTime = s; w.__v.dispatchEvent(new Event('timeupdate')); };
-    setInterval(() => w.__v.dispatchEvent(new Event('timeupdate')), 100);
+    w.__ticking = true;
+    setInterval(() => { if (w.__ticking) w.__v.dispatchEvent(new Event('timeupdate')); }, 100);
   }, seconds);
 }
 const at = (page, s) => page.evaluate((t) => /** @type {any} */ (window).__at(t), s);
@@ -194,8 +195,10 @@ test('the button leaves after 15 s and while paused', async ({ page }) => {
   await at(page, 41);
   await page.clock.runFor(300);
   await expect(btn(page)).toBeVisible();
-  await page.evaluate(() => /** @type {any} */ (window).__v.dispatchEvent(new Event('pause')));
+  // A paused video sends no timeupdate, which would offer the button again.
+  await page.evaluate(() => { const w = /** @type {any} */ (window); w.__ticking = false; w.__v.dispatchEvent(new Event('pause')); });
   await expect(btn(page)).toBeHidden();
+  await page.evaluate(() => { /** @type {any} */ (window).__ticking = true; });
   await page.clock.runFor(300); // playing on offers it again
   await expect(btn(page)).toBeVisible();
   await page.clock.runFor(16000);
