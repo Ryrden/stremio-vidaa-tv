@@ -514,9 +514,15 @@
     // hls.js, i.e. MediaSource: the <video> then shows a blob: URL. Our own
     // WebTorrent has not started for this torrent when this runs, so with no
     // active torrent a blob: source is the server's HLS stream too.
+    // Before there is a source, Theater asks the server to open the torrent and
+    // to read the start of the file. That has no useful upper bound (few
+    // seeds, a big file), so while Theater is still at it we wait, and its own
+    // error says when the server is out (window.__vidaaServerStream, set by
+    // patches/chunk-edits/video.chunk.js.json). The grace period only covers
+    // a torrent Theater never hands to a server.
     //   true  — an http(s) or HLS source is loading or playing without error
-    //   null  — no source yet; wait (bounded by VIDEO_SRC_GRACE_MS)
-    //   false — the source failed, or none arrived within the grace period
+    //   null  — no source yet; wait
+    //   false — the source or the server failed, or Theater never asked one
     var VIDEO_SRC_GRACE_MS = 6000;
     var videoWaitSince = {}; // infoHash -> first tick that saw no source
     function isServerSource(src) {
@@ -530,6 +536,10 @@
             return true;
         }
         if (src) return false; // blob:, magnet: … — not server playback
+        var load = window.__vidaaServerStream;
+        if (load && magnetInfoHash(selectedMagnet({ selected: load })) === hash) {
+            return load.failed ? false : null;
+        }
         var since = videoWaitSince[hash];
         if (!since) { videoWaitSince[hash] = Date.now(); return null; }
         return (Date.now() - since) < VIDEO_SRC_GRACE_MS ? null : false;
@@ -606,6 +616,7 @@
             destroyClient();
             lastInterceptedHash = '';
             videoWaitSince = {};
+            window.__vidaaServerStream = null;
         }
         wasInPlayer = inPlayer;
     }, 1000, { quiet: false });

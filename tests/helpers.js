@@ -481,8 +481,33 @@ async function startSubtitleEngine(page) {
   }, WITH_HTML_SUBTITLES);
 }
 
+// webpack module ids in Theater 1.10.0's video.chunk.js.
+const WITH_STREAMING_SERVER = 3657;
+const VIDAA_VIDEO = 2563;
+
+/**
+ * Load a stream in Theater's real streaming-server player (taken from the
+ * built video chunk), with the VIDAA <video> implementation inside — what the
+ * player route runs on the TV. Errors it reports land on window.__ssErrors.
+ */
+async function loadThroughStreamingServer(page, stream, streamingServerURL) {
+  await page.addScriptTag({ url: '/video.chunk.js' });
+  await page.evaluate(({ stream, streamingServerURL, ids }) => {
+    let req = null;
+    window.webpackChunkstremio_theater.push([[Symbol('test')], {}, (r) => { req = r; }]);
+    const Video = req(ids[0])(req(ids[1]));
+    const container = document.createElement('div');
+    document.body.insertBefore(container, document.body.firstChild);
+    const video = new Video({ containerElement: container });
+    window.__ssErrors = [];
+    video.on('error', (e) => window.__ssErrors.push(e.message));
+    video.dispatch({ type: 'command', commandName: 'load', commandArgs: { platform: 'Vidaa', stream, streamingServerURL, autoplay: true } });
+  }, { stream, streamingServerURL, ids: [WITH_STREAMING_SERVER, VIDAA_VIDEO] });
+}
+
 module.exports = {
   HOME_USER: USER,
+  loadThroughStreamingServer,
   startSubtitleEngine,
   bootHome,
   bootApp,
