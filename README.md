@@ -195,6 +195,7 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | Feature | How It Works |
 | :--- | :--- |
 | **Embedded Subtitle Delay (`[` / `]`)** | Shifts subtitles muxed *inside* MKV/MP4 containers in ±25 ms steps — filling a gap the official app doesn't cover. |
+| **Match Subtitles to the Episode** | OpenSubtitles sometimes files a subtitle one episode off (asked for episode 10, it returns `S01E11`). The app compares the file names with what is playing, takes the right file from the previous or next episode, and never starts one named after another episode: that one stays in the menu with its number (`· S01E11`). Toggle: **Match Subtitles to the Episode**. |
 | **Full Subtitle Filenames** | Intercepts addon subtitle responses so the picker displays full release/group filenames instead of truncated language labels. |
 | **Subtitle Text Fixes** | External subtitle files in legacy encodings (Windows-1251 Cyrillic, Windows-1253 Greek, GBK Chinese and others) are decoded by the track's language instead of showing `�` characters; ASS tags such as `{\an8}` are no longer shown as text; subtitles no longer flicker on slow TVs; addon subtitles that only carry a URL and a language are listed. |
 | **Audio Sync (`Shift+[` / `Shift+]`) &amp; Stereo Downmix** | Web Audio API `DelayNode` (0–500 ms) to fix soundbar lip-sync drift, plus an opt-in surround-to-stereo downmixer with dialogue boost. |
@@ -282,7 +283,7 @@ stremio-vidaa-tv/
 │   └── core/                #   • @stremio/stremio-core-web 0.69.4 worker & WASM bridge (modern engine)
 ├── patches/                 # VIDAA patch layer (our source of truth):
 │   ├── head/kernel/         #   • 13 shared kernel modules (runtime, core seam, keys, DOM, UI, etc.)
-│   ├── head/<domain>/       #   • 42 feature patches (player, audio, subtitles, settings, etc.)
+│   ├── head/<domain>/       #   • 43 feature patches (player, audio, subtitles, settings, etc.)
 │   ├── chunk-edits/         #   • Surgical JSON find/replace edits applied at build time
 │   ├── index.template.html  #   • Explicit patch execution manifest
 │   └── sw.template.js       #   • Offline Service Worker + WebTorrent streaming server template
