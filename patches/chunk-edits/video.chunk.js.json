@@ -43,14 +43,14 @@
       "replace": "case\"unload\":r.textTracks&&(r.textTracks.onaddtrack=null),r.audioTracks&&(r.audioTracks.onaddtrack=null),c=null"
     },
     {
-      "note": "HTML subtitles: read the subtitle file as bytes and decode it in the patch layer (patches/head/subtitles/text-decode.js) — response.text() always decodes UTF-8, so legacy-encoded files (Windows-1251, GBK, …) showed as replacement characters. The track's language picks the legacy encoding. Local (buffer) tracks take the same path. Falls back to the upstream behaviour when the patch is absent.",
+      "note": "HTML subtitles: read the subtitle file as bytes and decode it in the patch layer (patches/head/subtitles/text-decode.js) — response.text() always decodes UTF-8, so legacy-encoded files (Windows-1251, GBK, …) showed as replacement characters. The track's language picks the legacy encoding. Local (buffer) tracks take the same path. Falls back to the upstream behaviour when the patch is absent. The second attempt (fallbackUrl) goes through patches/head/subtitles/ass-files.js, which also tries the streaming server's proxy when the file's own site refuses the request.",
       "find": "var r=t?e.fallbackUrl:e.url;if(\"string\"==typeof r)return fetch(r).then((function(e){if(e.ok)return e.text();throw new Error(e.status+\" (\"+e.statusText+\")\")}));if(e.buffer instanceof ArrayBuffer)try{const t=new Uint8Array(e.buffer),r=(new TextDecoder).decode(t);return Promise.resolve(r)}",
-      "replace": "var r=t?e.fallbackUrl:e.url,_vl=e.lang,_vd=window.__vidaaDecodeSubtitle;if(\"string\"==typeof r)return fetch(r).then((function(e){if(e.ok)return _vd?e.arrayBuffer().then((function(e){return _vd(e,_vl)})):e.text();throw new Error(e.status+\" (\"+e.statusText+\")\")}));if(e.buffer instanceof ArrayBuffer)try{const t=new Uint8Array(e.buffer),r=_vd?_vd(t,_vl):(new TextDecoder).decode(t);return Promise.resolve(r)}"
+      "replace": "var r=t?e.fallbackUrl:e.url,_vl=e.lang,_vd=window.__vidaaDecodeSubtitle;if(\"string\"==typeof r)return(t&&window.__vidaaFetchSubtitle||fetch)(r).then((function(e){if(e.ok)return _vd?e.arrayBuffer().then((function(e){return _vd(e,_vl)})):e.text();throw new Error(e.status+\" (\"+e.statusText+\")\")}));if(e.buffer instanceof ArrayBuffer)try{const t=new Uint8Array(e.buffer),r=_vd?_vd(t,_vl):(new TextDecoder).decode(t);return Promise.resolve(r)}"
     },
     {
-      "note": "HTML subtitles: strip ASS/SSA override tags ({\\an8}, {\\i1}, …) from the converted text before it is parsed into cues; they were shown as literal text.",
+      "note": "HTML subtitles: strip ASS/SSA override tags ({\\an8}, {\\i1}, …) from the converted text before it is parsed into cues; they were shown as literal text. ASS/SSA files are turned into WebVTT first (patches/head/subtitles/ass-files.js): the converter only knows SRT.",
       "find": ".then((function(e){return c.convert(e)})).then((function(e){return l.parse(e)}))",
-      "replace": ".then((function(e){return c.convert(e)})).then((function(e){return l.parse(window.__vidaaCleanSubtitleText?window.__vidaaCleanSubtitleText(e):e)}))"
+      "replace": ".then((function(e){return c.convert(window.__vidaaAssToVtt?window.__vidaaAssToVtt(e):e)})).then((function(e){return l.parse(window.__vidaaCleanSubtitleText?window.__vidaaCleanSubtitleText(e):e)}))"
     },
     {
       "note": "HTML subtitles: the cue container was emptied and rebuilt on every time update (several times a second), which makes the text flicker on a slow TV. Build the cues first and leave the DOM alone when neither the visible cues nor the style settings changed.",
