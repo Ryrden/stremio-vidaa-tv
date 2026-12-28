@@ -13,7 +13,19 @@ window.__VIDAA_RELEASE_NOTES__ = [
         id: '2026-12-28',
         title: 'December 28, 2026',
         changes: [
-            { text: 'What\u2019s New: this screen opens once after an update. It is also in Settings \u25b8 Vidaa TV.', by: ['Ryrden'] }
+            { text: 'What\u2019s New: this screen opens once after an update. It is also in Settings \u25b8 Vidaa TV.', by: ['Ryrden'] },
+            { text: '\u201cTorrent Stream Detected\u201d no longer comes up while your server is still opening the torrent.', by: ['Ryrden'], reported: ['arlindi2022'], ref: 48 },
+            { text: 'Subtitles in ASS and SSA files open.', by: ['Ryrden'] },
+            { text: 'Subtitles filed under the wrong episode are replaced by the right one.', by: ['Ryrden'] },
+            { text: 'New versions arrive while the app stays open.', by: ['Ryrden'] }
+        ]
+    },
+    {
+        id: '2026-12-23',
+        title: 'December 23, 2026',
+        changes: [
+            { text: 'Skip Intro: skip openings, recaps and end credits with OK.', by: ['Ryrden'] },
+            { text: 'Auto-Play no longer opens a ratings card instead of the episode.', by: ['Ryrden'] }
         ]
     },
     {

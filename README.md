@@ -33,7 +33,8 @@ https://ryrden.github.io/stremio-vidaa-tv/
 | **Anime subtitles in ASS/SSA files** | They fail with "Failed to load external subtitles" | They open, as plain text |
 | **Subtitles filed under the wrong episode** | Episode 10 can start with episode 11's subtitle | Takes the right file from the episode next to it, and marks the wrong one in the menu |
 | **Updates while the app stays open** | A new version is only looked for when the app opens | Also looked for when the TV wakes up and every half hour, never during playback |
-| **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | A video the server is already playing is left alone |
+| **What's New** | Updates arrive silently | After an update, a list of what changed and who made or reported it opens once |
+| **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | The server is given the time it needs to open the torrent, and a video it is already playing is left alone |
 
 <p align="center">
   <img src="docs/readme/skip-intro.gif" width="100%" alt="An episode reaches its opening, a Skip Intro button appears in the corner, OK is pressed and playback continues after the opening.">
