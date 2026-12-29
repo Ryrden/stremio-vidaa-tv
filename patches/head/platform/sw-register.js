@@ -73,7 +73,11 @@
             reg.addEventListener('updatefound', function() {
                 var newWorker = reg.installing;
                 if (newWorker) {
+                    // The page restarts once this is installed: whats-new.js
+                    // waits for it.
+                    window.__vidaaUpdating = !!navigator.serviceWorker.controller;
                     newWorker.addEventListener('statechange', function() {
+                        if (newWorker.state === 'redundant') window.__vidaaUpdating = false; // it failed
                         if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                             newWorker.postMessage('skipWaiting');
                             refreshForUpdate();

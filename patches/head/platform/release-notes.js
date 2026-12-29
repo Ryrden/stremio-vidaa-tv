@@ -3,7 +3,8 @@
 //
 //   id        date of the release, YYYY-MM-DD; a second one on the same day is
 //             YYYY-MM-DD.2. A TV shows the entries newer than the last id it saw.
-//   title     how the date reads on screen
+//   title     how the date reads on screen; entries in a row with the same title
+//             are shown under one heading
 //   changes   text: one plain sentence, as the person on the sofa would say it
 //             by: GitHub names of the people who made it
 //             reported: GitHub names of the people who reported it (optional)
@@ -13,8 +14,8 @@ window.__VIDAA_RELEASE_NOTES__ = [
         id: '2026-12-28',
         title: 'December 28, 2026',
         changes: [
-            { text: 'What\u2019s New: this screen opens once after an update. It is also in Settings \u25b8 Vidaa TV.', by: ['Ryrden'] },
-            { text: 'New versions arrive while the app stays open. Check for Updates, in Settings \u25b8 Vidaa TV, looks right away.', by: ['Ryrden'] }
+            { text: 'What\u2019s New: this screen opens once after an update. It is also in Settings > Vidaa TV.', by: ['Ryrden'] },
+            { text: 'New versions arrive while the app stays open. Check for Updates, in Settings > Vidaa TV, looks right away.', by: ['Ryrden'] }
         ]
     },
     {

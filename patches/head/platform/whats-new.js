@@ -7,6 +7,8 @@
 //
 // It never opens over a video, a sign-in, the App Lock or another dialog: it
 // waits for its turn. A TV that opens the app for the first time gets nothing.
+// An update restarts the app a few seconds after it opens, so this waits for
+// the restart, and the entries only count as seen once the viewer closes it.
 (function() {
     'use strict';
 
@@ -34,13 +36,18 @@
         return parts.join(' \u00b7 ');
     }
 
+    var opened = null;
+
     function show(entries) {
-        var m = UI.modal({
+        var m = opened = UI.modal({
             id: MODAL_ID, title: 'What\u2019s New', closeLabel: 'OK',
-            width: '1040px', maxHeight: '84vh', bodyStyle: 'overflow-y:auto;min-height:0;'
+            width: '1040px', maxHeight: '84vh', bodyStyle: 'overflow-y:auto;min-height:0;',
+            onClose: function() { RT.store.set(SEEN_KEY, notes[0].id); }
         });
         entries.forEach(function(entry, i) {
-            m.body.appendChild(line('font-size:1.1rem;font-weight:700;color:rgba(255,255,255,0.6);margin:' + (i ? '22px' : '0') + ' 0 10px;', entry.title));
+            if (!i || entries[i - 1].title !== entry.title) {
+                m.body.appendChild(line('font-size:1.1rem;font-weight:700;color:rgba(255,255,255,0.6);margin:' + (i ? '22px' : '0') + ' 0 10px;', entry.title));
+            }
             entry.changes.forEach(function(change) {
                 m.body.appendChild(line('font-size:1.45rem;line-height:1.35;color:#fff;', change.text));
                 m.body.appendChild(line('font-size:1.1rem;line-height:1.4;color:#a893ff;margin:2px 0 16px;', credit(change)));
@@ -61,6 +68,7 @@
         var hash = window.location.hash || '';
         return hash.length > 2 && hash.indexOf('#/login') !== 0 &&
             document.visibilityState !== 'hidden' &&
+            !window.__vidaaUpdating &&
             !document.getElementById('splash') &&
             !document.querySelector('[data-vidaa-modal]') &&
             !(window.__vidaaAppLock && window.__vidaaAppLock.isOpen());
@@ -68,9 +76,9 @@
 
     function start() {
         if (!notes.length) return;
-        // A page that a service worker already controls has been opened on this
-        // TV before; without one this is the first visit, and nothing is "new".
-        var returning = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+        // The engine stores this on its first start, after this script has run:
+        // without it this is the first visit to the app, and nothing is "new".
+        var returning = !!RT.store.get('schema_version', '');
         if (!returning && !RT.store.get(SEEN_KEY, '')) RT.store.set(SEEN_KEY, notes[0].id);
         if (!unseen().length) return;
 
@@ -80,7 +88,6 @@
                     if (!canOpen()) return;
                     clearInterval(timer);
                     var entries = unseen();
-                    RT.store.set(SEEN_KEY, notes[0].id);
                     log('showing', entries.length, 'new entries');
                     show(entries);
                 }, 1000, { route: 'nonplayer' });
@@ -90,7 +97,7 @@
     start();
 
     window.__vidaaKeys.on(['back', 'escape'], function() {
-        UI.closeModal(MODAL_ID);
+        opened.close();
     }, {
         priority: 1000,
         suppress: true,
