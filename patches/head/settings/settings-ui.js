@@ -170,6 +170,7 @@
             '@safe-mode',
             '@reset-tweaks',
             'whats-new',
+            'check-updates',
             'copy-config-backup-url',
             'show-vidaa-diagnostics',
             'show-vidaa-logs',

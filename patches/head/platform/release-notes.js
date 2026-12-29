@@ -10,6 +10,14 @@
 //             ref: issue or pull request number (optional)
 window.__VIDAA_RELEASE_NOTES__ = [
     {
+        id: '2026-12-28.3',
+        title: 'December 28, 2026',
+        changes: [
+            { text: '\u201cTorrent Stream Detected\u201d no longer covers the player. When your server cannot open a torrent, the player says so.', by: ['Ryrden'], reported: ['arlindi2022'], ref: 48 },
+            { text: 'Check for Updates, in Settings \u25b8 Vidaa TV. New versions are also found when you go to another page.', by: ['Ryrden'] }
+        ]
+    },
+    {
         id: '2026-12-28.2',
         title: 'December 28, 2026',
         changes: [

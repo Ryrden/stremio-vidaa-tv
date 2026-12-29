@@ -32,10 +32,10 @@ https://ryrden.github.io/stremio-vidaa-tv/
 | **Auto-Play with a ratings addon** | Can open the ratings card (AIORatings and similar) instead of the episode when the torrent addon is slow to answer | Waits for the slow addon and never picks an entry that only opens a web page |
 | **Anime subtitles in ASS/SSA files** | They fail with "Failed to load external subtitles" | They open, as plain text |
 | **Subtitles filed under the wrong episode** | Episode 10 can start with episode 11's subtitle | Takes the right file from the episode next to it, and marks the wrong one in the menu |
-| **Updates while the app stays open** | A new version is only looked for when the app opens | Also looked for when the TV wakes up and every half hour, never during playback |
+| **Updates while the app stays open** | A new version is only looked for when the app opens | Also looked for when the TV wakes up, when you go to another page and every half hour, never during playback. *Settings ▸ Vidaa TV ▸ Check for Updates* looks right away |
 | **Server that was not awake yet** | If a video is opened before the server answers, it stays *Offline* until you leave the video | Found again by itself within seconds, also while a video is open |
 | **What's New** | Updates arrive silently | After an update, a list of what changed and who made or reported it opens once |
-| **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | The server is given the time it needs to open the torrent, and a video it is already playing is left alone |
+| **Torrents through your streaming server** | A *Torrent Stream Detected* message can cover a video that is playing fine, or restart it in the browser's own torrent player, where it stalls at 0 peers | The message is gone from streaming-server playback: the player itself says when the server cannot open a torrent. With Direct Torrent on, the server gets the time it needs and a video it is already playing is left alone |
 
 <p align="center">
   <img src="docs/readme/skip-intro.gif" width="100%" alt="An episode reaches its opening, a Skip Intro button appears in the corner, OK is pressed and playback continues after the opening.">
