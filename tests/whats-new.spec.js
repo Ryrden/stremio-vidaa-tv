@@ -15,8 +15,8 @@ const NOTES = [
 const modal = (page) => page.locator('#vidaa-whats-new');
 const seen = (page) => page.evaluate((k) => localStorage.getItem(k), SEEN);
 
-/** Boot with known notes. `updated`: a service worker already controls the page. */
-function boot(page, { url = HOME, updated = true, storage = {} } = {}) {
+/** Boot with known notes. `updated`: the app has run on this TV before. */
+function boot(page, { url = HOME, updated = true, storage = {}, notes = NOTES } = {}) {
   return bootApp(page, {
     core: 'mock',
     url,
@@ -24,17 +24,25 @@ function boot(page, { url = HOME, updated = true, storage = {} } = {}) {
       [(notes) => {
         // The page's own notes give way to these.
         Object.defineProperty(window, '__VIDAA_RELEASE_NOTES__', { configurable: true, get: () => notes, set() {} });
-      }, NOTES],
+      }, notes],
       [(storage) => {
         // Once: a reload keeps what the app stored.
         if (sessionStorage.getItem('seeded')) return;
         sessionStorage.setItem('seeded', '1');
         for (const k of Object.keys(storage)) localStorage.setItem(k, storage[k]);
-      }, storage],
-      [(updated) => {
-        const sw = { controller: updated ? {} : null, register: () => new Promise(() => {}), addEventListener() {}, ready: new Promise(() => {}) };
-        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw });
-      }, updated],
+      }, updated ? { schema_version: '20', ...storage } : storage],
+      [() => {
+        // A registration whose update the test can start.
+        const listeners = {};
+        const reg = { installing: null, addEventListener: (n, fn) => { listeners[n] = fn; }, update: () => Promise.resolve() };
+        /** @type {any} */ (window).__startUpdate = () => {
+          const worker = { state: 'installing', postMessage() {}, addEventListener: (n, fn) => { worker.changed = fn; }, changed: () => {} };
+          reg.installing = worker;
+          listeners.updatefound();
+          return (state) => { worker.state = state; worker.changed(); };
+        };
+        Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { controller: {}, register: () => Promise.resolve(reg), addEventListener() {}, ready: new Promise(() => {}) } });
+      }],
     ],
   });
 }
@@ -45,13 +53,40 @@ test('after an update the new entry opens once, with who made and reported it', 
   await expect(modal(page)).toContainText('Third');
   await expect(modal(page)).toContainText('By ann and bob · reported by cid · #7');
   await expect(modal(page)).not.toContainText('Second'); // came from a version without notes
-  expect(await seen(page)).toBe('2026-03-02');
 
   await page.keyboard.press('Enter'); // OK is focused
   await expect(modal(page)).toHaveCount(0);
+  expect(await seen(page)).toBe('2026-03-02');
   await page.reload();
   await page.waitForTimeout(6000);
   await expect(modal(page)).toHaveCount(0);
+});
+
+// Seen on a TV: the window opened, the app restarted a second later to finish
+// the update, and the entries already counted as seen.
+test('waits for the restart that finishes an update, and a restart does not lose it', async ({ page }) => {
+  await boot(page);
+  const finish = await page.evaluateHandle(() => /** @type {any} */ (window).__startUpdate());
+  await page.waitForTimeout(6000);
+  await expect(modal(page)).toHaveCount(0);
+  await finish.evaluate((f) => f('installed')); // the app restarts 1 s later
+  await expect(modal(page)).toBeVisible({ timeout: 15000 });
+  await page.reload(); // cut short before anybody closed it
+  await expect(modal(page)).toBeVisible({ timeout: 15000 });
+});
+
+test('an update that fails does not hold it back', async ({ page }) => {
+  await boot(page);
+  const finish = await page.evaluateHandle(() => /** @type {any} */ (window).__startUpdate());
+  await finish.evaluate((f) => f('redundant'));
+  await expect(modal(page)).toBeVisible({ timeout: 10000 });
+});
+
+test('entries in a row with the same title share one heading', async ({ page }) => {
+  await boot(page, { storage: { [SEEN]: '2026-02-01' }, notes: [{ ...NOTES[1], title: 'March 1' }, NOTES[2]] });
+  await expect(modal(page)).toBeVisible({ timeout: 10000 });
+  await expect(modal(page).getByText('March 1', { exact: true })).toHaveCount(1);
+  for (const text of ['Second', 'First']) await expect(modal(page)).toContainText(text);
 });
 
 test('a TV that skipped versions gets everything it missed; text is shown as text', async ({ page }) => {
