@@ -29,7 +29,8 @@
 
         // The browser only looks for a new version when the page loads, and a TV
         // can keep the app open (or asleep) for days. Look again when it comes
-        // back to the screen and every half hour, never while something plays.
+        // back to the screen, when the viewer goes to another page and every half
+        // hour, never while something plays.
         var CHECK_MS = 30 * 60 * 1000;
         var MIN_GAP_MS = 5 * 60 * 1000;
         function watchForUpdates(reg) {
@@ -44,11 +45,31 @@
             }
             document.addEventListener('visibilitychange', check);
             window.addEventListener('hashchange', check);
+            // Theater opens a page with pushState and announces it with this
+            // event of its own; hashchange only comes when going back.
+            window.addEventListener('historyChange', check);
             setInterval(check, CHECK_MS);
+        }
+
+        // Settings > Vidaa TV > Check for Updates: look now, and say what came of it.
+        function checkNow(reg) {
+            function say(text) { window.__vidaaUI.toastTop(text, { id: 'vidaa-update' }); }
+            say('Looking for a new version\u2026');
+            reg.update().then(function() {
+                say(reg.installing || reg.waiting
+                    ? 'New version found. The app restarts when it is ready.'
+                    : 'This is the latest version (' + window.__BUILD_COMMIT__ + ').');
+            }).catch(function(err) {
+                log('could not look for a new version:', (err && err.message) || err);
+                say('Could not look for a new version. Check the connection.');
+            });
         }
 
         navigator.serviceWorker.register('./sw.js').then(function(reg) {
             watchForUpdates(reg);
+            window.__vidaaRuntime.onRegistryReady(function() {
+                window.__registerVidaaSettingsItem({ id: 'check-updates', type: 'action', label: 'Check for Updates', onClick: function() { checkNow(reg); } });
+            });
             reg.addEventListener('updatefound', function() {
                 var newWorker = reg.installing;
                 if (newWorker) {

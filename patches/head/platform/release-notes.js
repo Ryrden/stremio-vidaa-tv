@@ -13,7 +13,8 @@ window.__VIDAA_RELEASE_NOTES__ = [
         id: '2026-12-28',
         title: 'December 28, 2026',
         changes: [
-            { text: 'What\u2019s New: this screen opens once after an update. It is also in Settings \u25b8 Vidaa TV.', by: ['Ryrden'] }
+            { text: 'What\u2019s New: this screen opens once after an update. It is also in Settings \u25b8 Vidaa TV.', by: ['Ryrden'] },
+            { text: 'New versions arrive while the app stays open. Check for Updates, in Settings \u25b8 Vidaa TV, looks right away.', by: ['Ryrden'] }
         ]
     },
     {

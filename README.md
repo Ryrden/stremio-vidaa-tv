@@ -183,6 +183,7 @@ Every customization lives in **Settings ▸ Vidaa TV** and can be toggled indivi
 | **Profiles** | *Settings ▸ Vidaa TV ▸ Profiles* opens a "Who's watching?" picker for the account's Stremio profiles (PIN profiles ask for the PIN); the account owner can add and remove profiles. Optionally shown at start. Uses Stremio's own profile service, so what an account may do is decided by Stremio. Needs the modern engine. |
 | **Manage Addons** | The Addons screen gains *Manage addons* (also in *Settings ▸ Vidaa TV*): the installed addons with a Remove button each, and a field to install an addon from its manifest address. Changes sync to the account. |
 | **What's New** | After an update, a list of what changed and who made or reported it opens once. It never opens over a video or on the first visit. *Settings ▸ Vidaa TV ▸ What's New* shows the full list. |
+| **Updates while the app stays open** | A new version is also looked for when the TV wakes up, when you go to another page and every half hour, never during playback. *Settings ▸ Vidaa TV ▸ Check for Updates* looks right away. |
 | **50 Interface Languages + Opt-In System Font** | Fixes Theater `1.10.0`'s non-reactive `interfaceLanguage` getter so all 50 languages load immediately, and provides an opt-in **System Font (Fix Text Spacing)** toggle for firmware (`P0218`) with broken webfont kerning. |
 
 </details>
