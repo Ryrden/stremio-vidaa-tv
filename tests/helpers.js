@@ -488,7 +488,8 @@ const VIDAA_VIDEO = 2563;
 /**
  * Load a stream in Theater's real streaming-server player (taken from the
  * built video chunk), with the VIDAA <video> implementation inside — what the
- * player route runs on the TV. Errors it reports land on window.__ssErrors.
+ * player route runs on the TV. The error texts the player would show land on
+ * window.__ssErrors.
  */
 async function loadThroughStreamingServer(page, stream, streamingServerURL) {
   await page.addScriptTag({ url: '/video.chunk.js' });
@@ -500,7 +501,7 @@ async function loadThroughStreamingServer(page, stream, streamingServerURL) {
     document.body.insertBefore(container, document.body.firstChild);
     const video = new Video({ containerElement: container });
     window.__ssErrors = [];
-    video.on('error', (e) => window.__ssErrors.push(e.message));
+    video.on('error', (e) => window.__ssErrors.push(window.__STREMIO_ERROR_ENHANCER__(e)));
     video.dispatch({ type: 'command', commandName: 'load', commandArgs: { platform: 'Vidaa', stream, streamingServerURL, autoplay: true } });
   }, { stream, streamingServerURL, ids: [WITH_STREAMING_SERVER, VIDAA_VIDEO] });
 }

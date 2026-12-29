@@ -8,6 +8,11 @@
         if (window.__DV_PROFILE7_DETECTED__ && window.__STREAM_INFO__ && window.__STREAM_INFO__.stallCheck) {
             return 'Dolby Vision stream (' + window.__DV_PROFILE7_DETECTED__ + ') failed to render. Try an MKV source or use a streaming server for transcoding.';
         }
+        // CONVERT_FAILED: the streaming server did not open the stream. Theater's
+        // own text blames the TV ("Your device does not support the stream").
+        if (code === 60) {
+            return 'Your streaming server could not open this stream. Check that it is on and that the TV can reach it. Without a server, torrents need Torrent Streaming (Settings \u2192 Vidaa TV) or a debrid service.';
+        }
         if (msg.indexOf('not supported') !== -1 || msg === 'MEDIA_ERR_SRC_NOT_SUPPORTED') {
             return 'This video codec is not supported by your TV. Try a different source, or configure a streaming server for transcoding (Settings \u2192 Server).';
         }

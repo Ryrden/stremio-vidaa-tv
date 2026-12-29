@@ -545,8 +545,13 @@
         return (Date.now() - since) < VIDEO_SRC_GRACE_MS ? null : false;
     }
 
+    // Only with Direct Torrent on. Off, there is nothing to take over: Theater
+    // plays the torrent through the streaming server, and when that fails it
+    // says so itself (player/error-messages.js). A message from here could only
+    // guess, and covered videos that were about to play (#48).
     RT.poll(function() {
         try {
+            if (!isEnabled()) return;
             if (!(RT.core && RT.core.getState)) return;
             RT.core.getState('player').then(function(state) {
                 var streamUrl = selectedMagnet(state);
@@ -570,11 +575,6 @@
                     lastInterceptedHash = hash2;
                     log('Magnet/infoHash detected in core state');
 
-                    if (!isEnabled()) {
-                        showDisabledMessage();
-                        return;
-                    }
-
                     video.pause();
                     video.removeAttribute('src');
                     video.load();
@@ -583,21 +583,6 @@
                 });
             }).catch(function() {});
         } catch(e) {}
-    }, 1000, { route: 'player', quiet: false });
-
-    // The server can need longer than the grace period to hand over a stream
-    // (torrent metadata, conversion), so the message may already be up when
-    // the <video> starts loading from it. Take it down then: the stream
-    // plays behind it.
-    RT.poll(function() {
-        var msg = document.getElementById('webtorrent-disabled-msg');
-        if (!msg) return;
-        var video = document.querySelector('video');
-        if (!video) return;
-        var src = video.currentSrc || video.src || '';
-        if (!isServerSource(src) || video.error || video.networkState === 3) return;
-        log('Server stream arrived; removing the Direct Torrent message');
-        try { msg.remove(); } catch(e) {}
     }, 1000, { route: 'player', quiet: false });
 
     // ─── Cleanup on Navigation Away from Player ───────────────────

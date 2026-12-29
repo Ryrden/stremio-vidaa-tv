@@ -203,26 +203,6 @@ test.describe('codex-6 · info-hash fallback', () => {
     });
   }
 
-  // The server can take longer than the grace period to hand over a stream
-  // (torrent metadata, conversion). The message must not stay over it.
-  test('the Direct Torrent message goes away once the server stream arrives late', async ({ page }) => {
-    await page.route((u) => u.port === '11470', (route) => {
-      if (/\/(settings|heartbeat)$/.test(new URL(route.request().url()).pathname)) return route.abort();
-      // Never answered: the <video> keeps loading, with no error.
-    });
-    await bootApp(page, {
-      core: 'mock',
-      url: PLAYER_URL,
-      init: [[fakeWebTorrent, { asyncGet: false }]],
-      mockCore: OFFLINE_CORE,
-    });
-    await page.evaluate(insertVideo, null);
-    await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 15000 }).toBe(1);
-    await page.evaluate(insertVideo, SERVER_SRC);
-    await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 5000 }).toBe(0);
-    expect(await addCalls(page)).toEqual([]);
-  });
-
   // Before the <video> gets a source, the server looks up the torrent and
   // reads the start of the file, which often takes longer than the 6 s grace
   // period. Theater is still waiting for it then, so the torrent is not ours.
@@ -269,15 +249,18 @@ test.describe('codex-6 · info-hash fallback', () => {
       expect(await page.evaluate(() => window.__ssErrors)).toEqual([]);
     });
 
-    test(`a server that cannot open the torrent still falls back ${mode}`, async ({ page }) => {
+    test(enabled ? 'a server that cannot open the torrent hands it to Direct Torrent'
+      : 'with Direct Torrent off, a server that cannot open the torrent is reported by the player, not by a message over it', async ({ page }) => {
       await page.route((u) => u.port === '11470', (route) => route.abort());
       await boot(page);
       await loadThroughStreamingServer(page, TORRENT, SERVER);
       if (enabled) {
         await expect.poll(() => addCalls(page), { timeout: 15000 }).toEqual(['add magnet:?xt=urn:btih:' + HASH + '&so=0']);
-      } else {
-        await expect.poll(() => page.locator('#webtorrent-disabled-msg').count(), { timeout: 15000 }).toBe(1);
+        return;
       }
+      await expect.poll(() => page.evaluate(() => window.__ssErrors), { timeout: 15000 }).toEqual([expect.stringContaining('Your streaming server could not open this stream')]);
+      await page.waitForTimeout(9000); // past the no-source grace period
+      expect(await page.locator('#webtorrent-disabled-msg').count()).toBe(0);
     });
   }
 
